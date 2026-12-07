@@ -590,7 +590,7 @@ app.addEventListener('mousedown',e=>{if(e.target.closest('.sugs'))e.preventDefau
 
 render();
 const sv=LS.get('pg_saved'),fl=LS.get('pg_flash');LS.del('pg_flash');if(sv){LS.del('pg_saved');showSaved(sv)}else if(fl)toast(fl)
-}</script><script>(()=>{const open=()=>new Promise((res,rej)=>{const r=indexedDB.open('fieldlog',1);r.onupgradeneeded=()=>{r.result.createObjectStore('kv');r.result.createObjectStore('media')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+}</script><script>window.__FL_BUILD="1796607507";(()=>{const open=()=>new Promise((res,rej)=>{const r=indexedDB.open('fieldlog',1);r.onupgradeneeded=()=>{r.result.createObjectStore('kv');r.result.createObjectStore('media')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
 let dbp=null;const db=()=>dbp||(dbp=open());
 const tx=(st,mode,fn)=>db().then(d=>new Promise((res,rej)=>{const t=d.transaction(st,mode),r=fn(t.objectStore(st));t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)}));
 const get=(st,k)=>tx(st,'readonly',s=>s.get(k)),put=(st,k,v)=>tx(st,'readwrite',s=>s.put(v,k));
@@ -604,6 +604,10 @@ const FL=window.__FL={urls:{},state:null,
 const start=()=>{const sc=document.createElement('script');sc.textContent=document.getElementById('appjs').textContent;document.body.appendChild(sc)};
 Promise.all([get('kv','state'),all('media')]).then(([s,m])=>{FL.state=s||null;for(const[id,b]of Object.entries(m||{}))FL.urls[id]=URL.createObjectURL(b);start()}).catch(()=>start());
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+let swReg=null;if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{swReg=r}).catch(()=>{});
+let lastCheck=0;const busyNow=()=>{const a=document.activeElement;const v=document.getElementById('viewer'),m=document.getElementById('modal');return (a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||(v&&!v.hidden)||(m&&!m.hidden)};
+const check=()=>{if(!navigator.onLine||Date.now()-lastCheck<30000)return;lastCheck=Date.now();try{swReg&&swReg.update().catch(()=>{})}catch(e){}
+ fetch('./index.html?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/__FL_BUILD="([^"]+)"/);if(!m||m[1]===window.__FL_BUILD)return;if(sessionStorage.getItem('fl_upd')===m[1])return;if(busyNow()){lastCheck=0;return}sessionStorage.setItem('fl_upd',m[1]);const d=document.createElement('div');d.textContent='Updating Field Log…';d.style.cssText='position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 12px);transform:translateX(-50%);background:#f6c61b;color:#121210;font:600 15px system-ui;padding:10px 16px;border-radius:999px;z-index:99';document.body.appendChild(d);setTimeout(()=>location.reload(),600)}).catch(()=>{})};
+setTimeout(check,2500);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(check,800)});addEventListener('online',()=>setTimeout(check,1500));
 })();
 </script></body></html>
