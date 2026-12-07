@@ -98,7 +98,7 @@ html,body{height:100%;overflow:hidden!important;overscroll-behavior:none}
 .res{border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px}.res .g2{margin-bottom:6px}.resh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
 .ck{display:flex;gap:12px;align-items:center;min-height:46px;border-bottom:1px solid var(--line);cursor:pointer}.ck span small{display:block;color:var(--mut);font-size:13px}.tdi.late small{color:#e03131;font-weight:700}.tdi.due small{color:var(--hi);font-weight:700}
 .todoadd{display:grid;grid-template-columns:minmax(0,1fr) 9.5em 64px;gap:6px;margin-top:8px}.card.todo{border-color:var(--y)}
-.dt>summary{list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer;min-height:44px}.dt>summary::-webkit-details-marker{display:none}.dt>summary h2{margin:0}.ckc{font-size:14px;font-weight:600;color:var(--mut);white-space:nowrap}.dt>summary::after{content:'▾';color:var(--mut)}.dt[open]>summary::after{content:'▴'}
+.dt>summary{list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer;min-height:44px}.dt>summary::-webkit-details-marker{display:none}.dt>summary h2{margin:0}.ckc{font-size:14px;font-weight:600;color:var(--mut);white-space:nowrap}.dt>summary::after{content:'▾';color:var(--mut)}.dt>summary>:first-child{margin-right:auto}.dt>summary>.ckc{text-align:right;white-space:nowrap}.dt[open]>summary::after{content:'▴'}
 .wkh{display:flex;align-items:center;justify-content:space-between;gap:8px}.wkh h2{margin:0;text-align:center;flex:1}.wkh button{min-width:44px;font-size:24px;padding:0}.wkh button:disabled{opacity:.3}
 table.wk{width:100%;border-collapse:collapse;margin-bottom:8px}table.wk td{padding:9px 4px;border-bottom:1px solid var(--line)}td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}td.ot{color:var(--hi);font-size:14px;font-weight:600}
 .rcpt{display:flex;gap:10px;align-items:center;margin-top:8px}.rcpt .mthumb{width:72px;flex:none}
@@ -590,7 +590,7 @@ app.addEventListener('mousedown',e=>{if(e.target.closest('.sugs'))e.preventDefau
 
 render();
 const sv=LS.get('pg_saved'),fl=LS.get('pg_flash');LS.del('pg_flash');if(sv){LS.del('pg_saved');showSaved(sv)}else if(fl)toast(fl)
-}</script><script>window.__FL_BUILD="1796607507";(()=>{const open=()=>new Promise((res,rej)=>{const r=indexedDB.open('fieldlog',1);r.onupgradeneeded=()=>{r.result.createObjectStore('kv');r.result.createObjectStore('media')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+}</script><script>window.__FL_BUILD="1796607726";(()=>{const open=()=>new Promise((res,rej)=>{const r=indexedDB.open('fieldlog',1);r.onupgradeneeded=()=>{r.result.createObjectStore('kv');r.result.createObjectStore('media')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
 let dbp=null;const db=()=>dbp||(dbp=open());
 const tx=(st,mode,fn)=>db().then(d=>new Promise((res,rej)=>{const t=d.transaction(st,mode),r=fn(t.objectStore(st));t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)}));
 const get=(st,k)=>tx(st,'readonly',s=>s.get(k)),put=(st,k,v)=>tx(st,'readwrite',s=>s.put(v,k));
