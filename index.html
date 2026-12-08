@@ -126,7 +126,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
 const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
-const TODAY=ymd(new Date());
+let TODAY=ymd(new Date());
 const LABS=["Cylinders / Cube / Cores", "Review / Data Entry", "Atterberg Limit", "Asphalt Core Testing - Unit Weight", "Asphalt Marshall - Full", "Asphalt Marshall - Oil & Sieve", "Hydrometer - Grain Size", "Lab Moisture", "One Point Proctor", "Organic Content", "Sieve - Less than 40 mm", "Sieve - Greater than 40 mm", "Sieve - Sand", "Standard Proctor Density", "Superpave", "Asphalt Correction Factor", "Bulk Density - Shelby Tube", "Bulk Density (Dry Rodded Density)", "California Bearing Ratio (CBR)", "Clay lumps", "Concrete Cores", "Concrete Set Time", "Concrete Shrinkage", "Consolidation - with rebound", "Consolidation - without rebound", "Direct Shear", "Direct Shear - 3 points", "Fine Aggregate Angularity", "Fineness Modulus", "Flat and Elongated", "Freeze Thaw", "LA Abrasion", "Linear Traverse", "Low Density - Granular", "Modified Proctor", "Organic Impurities", "Permeability / Hydraulic Conductivity", "Petrograph", "pH and Resistivity", "Point Load Test", "RAP AC extraction, and gradation", "Rapid Chloride", "Relative Density", "Relative Density and Absorption (CA)", "Relative Density and Absorption (FA)", "Residual Shear - 3 points", "Resistivity - Gravel", "Resistivity - Sand", "Resistivity - Soil", "Rock Core Compressive Strength", "Sand Equivalency", "Shelby Tube Extraction & Logging", "Soil Sulphates", "Soluble Sulphates in soil", "Surface Moisture in fine and coarse aggregate", "Swell Test - % Swell", "Swell Test - Pressure", "Test Weight Test (from shelby tube)", "Thermal Resistivity - curve", "Thermal Resistivity - remolded", "Thermal Resistivity - Shelby Tube", "Triaxial - CD", "Triaxial - CU", "Triaxial - UU", "TSR Testing", "Unconfined Compression (UCS)", "Unconfined shear strength"];
 const ACTS=['Engineer / Consulting','Project Management','Safety','Training','Pile Monitoring','Field Density Onsite Testing','Plastic Concrete Onsite Testing','Mortar / Grout Onsite Testing','Coring Onsite Time','Footing / Rebar Inspection','Proof Roll','Site Inspection / Meeting','Stand-by / Sample pickup Time','Travel','Laboratory','Disbursement'];
 const COUNTS=[['bh','Boreholes drilled'],['soil','Soil samples'],['slump','Slump tests'],['air','Air tests'],['cyl','Cylinder sets cast'],['pick','Cylinder pickups'],['nuke','Nuclear densities'],['pile','Piles monitored'],['proc','Proctor samples'],['agg','Aggregate samples'],['ac','Asphalt samples / cores']];
@@ -534,7 +534,7 @@ function save(){
   const i=state.logs.findIndex(l=>l.date===d.date);if(i>=0)state.logs[i]=d;else state.logs.push(d);
   state.logs.sort((a,b)=>a.date<b.date?1:-1);
   
-  specDirty=false;const nc=cylTodos(d);LS.del('pg_draft');persist(nc?'Day saved. Cylinder follow-ups added.':'Day saved');
+  specDirty=false;const nc=cylTodos(d);LS.del('pg_draft');persist(nc?'Day saved. Cylinder follow-ups added.':'Day saved');if(dayWarn)setTimeout(()=>dayCheck(false),1500);
 }
 let mvVal='';
 function moveDay(id){const lg=state.logs.find(l=>l.id===id);if(!lg)return;const old=lg.date;mvVal=old;
@@ -547,6 +547,12 @@ function moveDay(id){const lg=state.logs.find(l=>l.id===id);if(!lg)return;const 
  const m=$('#modal');m.querySelector('[data-a=mok]').classList.remove('dng');const inp=document.createElement('input');inp.type='date';inp.id='mvdate';inp.value=old;inp.style.cssText='width:100%;margin:12px 0 4px';inp.addEventListener('input',()=>{mvVal=inp.value});inp.addEventListener('change',()=>{mvVal=inp.value});m.querySelector('p').after(inp)}
 function openDate(v){const ex=state.logs.find(l=>l.date===v);const keepLoad=draft.load;draft=ex?clone(ex):blank(v);aj=0;if(!ex&&keepLoad.length)draft.load=keepLoad.map(x=>({n:x.n,c:x.c,out:x.out,back:false}));saveDraft();render()}
 
+let dayWarn=false,hidAt=0;
+function dayCheck(initial,away){const t=ymd(new Date()),changed=t!==TODAY;TODAY=t;
+ if(draft.date!==TODAY&&(initial||changed||away||dayWarn)){if(!dirty()){dayWarn=false;openDate(TODAY);if(!initial)toast('Now showing today: '+fmt(TODAY,{weekday:'long',month:'short',day:'numeric'}))}else if(!dayWarn){dayWarn=true;toast(`You have unsaved changes for ${fmt(draft.date,{month:'short',day:'numeric'})}. Save them, then it switches to today.`)}}
+ else if(changed)render(true)}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){hidAt=Date.now();return}dayCheck(false,hidAt&&Date.now()-hidAt>30*60000)});
+setInterval(()=>{if(!document.hidden)dayCheck(false)},60000);setTimeout(()=>dayCheck(true),400);
 const app=$('#app');
 app.addEventListener('input',e=>{const t=e.target;
   if(t.dataset.r){const p=t.dataset.r.split(':');J().tests[+p[0]][p[1]]=t.value;saveDraft();refreshSpec();return}
@@ -676,7 +682,7 @@ app.addEventListener('mousedown',e=>{if(e.target.closest('.sugs'))e.preventDefau
 
 render();
 const sv=LS.get('pg_saved'),fl=LS.get('pg_flash');LS.del('pg_flash');if(sv){LS.del('pg_saved');showSaved(sv)}else if(fl)toast(fl)
-}</script><script>window.__FL_BUILD="1796704389";(()=>{const open=()=>new Promise((res,rej)=>{const r=indexedDB.open('fieldlog',1);r.onupgradeneeded=()=>{r.result.createObjectStore('kv');r.result.createObjectStore('media')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+}</script><script>window.__FL_BUILD="1796735915";(()=>{const open=()=>new Promise((res,rej)=>{const r=indexedDB.open('fieldlog',1);r.onupgradeneeded=()=>{r.result.createObjectStore('kv');r.result.createObjectStore('media')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
 let dbp=null;const db=()=>dbp||(dbp=open());
 const tx=(st,mode,fn)=>db().then(d=>new Promise((res,rej)=>{const t=d.transaction(st,mode),r=fn(t.objectStore(st));t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)}));
 const get=(st,k)=>tx(st,'readonly',s=>s.get(k)),put=(st,k,v)=>tx(st,'readwrite',s=>s.put(v,k));
