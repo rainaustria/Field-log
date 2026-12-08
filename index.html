@@ -44,7 +44,7 @@ button{font:600 16px Barlow,sans-serif;color:inherit;cursor:pointer;min-height:4
 .cnt button{min-width:44px;padding:0;font-size:22px}
 .hole{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px;gap:6px;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--line)}.hole input:nth-child(3){grid-column:1/3}
 .kitrow{display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap}.kitrow>input,.kitrow>select{flex:1 1 180px}
-.jobtabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:8px;scroll-snap-type:x proximity}.jt{flex:none;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;text-align:left;padding:6px 12px;min-height:56px;max-width:200px;scroll-snap-align:start;font-weight:600;line-height:1.2}.jt b{font:700 13px Barlow,sans-serif;color:var(--mut)}.jt small{font-size:13px;color:var(--mut)}.jt.on{background:var(--y);color:#1b1b18;border-color:#1b1b18}.jt{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.jt.jdrag{opacity:.3;border-style:dashed}.jt.jtarget{outline:3px solid var(--y);outline-offset:2px}.jghost{opacity:.95;transition:transform .12s ease}.jobhint{margin:6px 0 0;font-size:13px;color:var(--mut)}.jt.on b,.jt.on small{color:#1b1b18}.jt.add{border-style:dashed;justify-content:center}.jobbox{border-top:1px solid var(--line);margin-top:4px}.jobbox h3{color:var(--ink)}
+.jobtabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:8px;scroll-snap-type:x proximity}.jt{flex:none;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;text-align:left;padding:6px 12px;min-height:56px;max-width:200px;scroll-snap-align:start;font-weight:600;line-height:1.2}.jt b{font:700 13px Barlow,sans-serif;color:var(--mut)}.jt small{font-size:13px;color:var(--mut)}.jt.on{background:var(--y);color:#1b1b18;border-color:#1b1b18}.jt{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.jt.jdrag{opacity:.3;border-style:dashed}.jt.jtarget{outline:3px solid var(--y);outline-offset:2px}.jghost{opacity:.95;transition:transform .12s ease}.mvday{width:100%;margin:0 0 10px;min-height:40px;font-size:15px}.jobhint{margin:6px 0 0;font-size:13px;color:var(--mut)}.jt.on b,.jt.on small{color:#1b1b18}.jt.add{border-style:dashed;justify-content:center}.jobbox{border-top:1px solid var(--line);margin-top:4px}.jobbox h3{color:var(--ink)}
 .tally{font-weight:700;margin:6px 0}
 .load{border-top:1px solid var(--line);margin-bottom:8px}
 .lh,.lr{display:grid;grid-template-columns:minmax(0,1fr) 46px 46px 44px;align-items:center;gap:4px;border-bottom:1px solid var(--line);padding:4px 0}
@@ -169,7 +169,7 @@ const dt=s=>{const p=s.split('-').map(Number);return new Date(p[0],p[1]-1,p[2])}
 const fmt=(s,o)=>dt(s).toLocaleDateString('en-CA',o||{weekday:'short',month:'short',day:'numeric'});
 let pend=null,pendNo=null;const MODAL='<div class="modal" id="modal" hidden><div class="mbox" role="alertdialog" aria-modal="true" aria-labelledby="mt"><h2 id="mt"></h2><p></p><div class="mrow"><button data-a="mno">Cancel</button><button class="dng" data-a="mok">Remove</button></div></div></div>';
 const ask=(t,m,ok,fn,no)=>{pend=fn;pendNo=no||null;const d=$('#modal');d.querySelector('[data-a=mno]').textContent=no?'Not now':'Cancel';d.querySelector('[data-a=mok]').classList.toggle('dng',!no);d.querySelector('h2').textContent=t;d.querySelector('p').textContent=m;d.querySelector('[data-a=mok]').textContent=ok;d.hidden=false;d.querySelector('[data-a=mno]').focus()};
-const closeAsk=()=>{pend=null;pendNo=null;$('#modal').hidden=true};
+const closeAsk=()=>{pend=null;pendNo=null;$('#modal').hidden=true;const mv=$('#mvdate');if(mv)mv.remove()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#modal').hidden)closeAsk()});
 const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2200)};
 const tally=()=>{const L=draft.load,n=L.length;return `Packed ${L.filter(x=>x.out).length} of ${n} · Back ${L.filter(x=>x.back).length} of ${n}`};
@@ -405,7 +405,7 @@ ${dl?`<div class="kitrow"><button class="ghost" data-a="dlcsv">Spreadsheet (CSV)
 function vToday(){
   const d=draft,ex=state.logs.some(l=>l.date===d.date),L=d.load;
   const b=J(),tj=Math.round(d.jobs.reduce((s,x)=>s+jhrs(x),0)*100)/100;
-  return `${todoCard()}<section class="card"><div class="dayhead"><label class="f"><span>Date</span><input type="date" id="dpick" value="${esc(d.date)}"></label><p class="st" id="dst">${stTxt()}</p></div>${prevBtn()}
+  return `${todoCard()}<section class="card"><div class="dayhead"><label class="f"><span>Date</span><input type="date" id="dpick" value="${esc(d.date)}"></label><p class="st" id="dst">${stTxt()}</p></div>${state.logs.some(l=>l.date===d.date)?`<button class="ghost mvday" data-a="mvDay" data-id="${esc(d.date)}">Change this day's date</button>`:''}${prevBtn()}
 <div class="big"><div><b id="ohrs">${hrs(d)}</b><span>hours worked</span></div><div><b id="okm">${km(d)}</b><span>km driven</span></div></div>
 <div class="g3">${fld('start','Day start','time')}${fld('end','Day end','time')}${fld('brk','Break (min)','number','inputmode="numeric"')}</div>
 <details class="dt sec sub" data-sec="daymore" ${secOpen('daymore',false)?'open':''}><summary><h3>Truck, km and weather</h3><span class="ckc">${esc([d.truck&&'Truck '+d.truck,km(d)&&km(d)+' km',d.weather,d.temp!==''&&d.temp!=null&&d.temp+' °C'].filter(Boolean).join(' · ')||'Not filled in')}</span></summary><div class="g2">${fld('truck','Truck unit')}${fld('weather','Weather','text','placeholder="Clear, wind, snow…"')}${odo('kmStart','Odometer start')}${odo('kmEnd','Odometer end')}${tempFld()}</div></details></section>
@@ -455,7 +455,7 @@ function list(){
   if(!ls.length){el.innerHTML=`<p class="empty" style="padding:8px 4px">${state.logs.length?'No days match that search.':'No days saved yet. Fill in the Today tab and tap Save.'}</p>`;return}
   let last='',h='';
   for(const l of ls){const mo=fmt(l.date,{month:'long',year:'numeric'});if(mo!==last){h+=`<p class="mon">${esc(mo)}</p>`;last=mo}
-    h+=`<details class="log"><summary><span class="ld"><b>${dt(l.date).getDate()}</b><small>${esc(fmt(l.date,{weekday:'short'}))}</small></span><span class="ls"><b>${esc([...new Set(l.jobs.map(x=>x.site).filter(Boolean))].join(' + ')||'No site')}</b><small>${esc([l.jobs.length>1?l.jobs.length+' jobs':l.jobs[0].project,[...new Set(l.jobs.flatMap(x=>x.acts))].slice(0,3).join(', ')].filter(Boolean).join(' · ')||'No details')}</small></span><span class="lhrs">${hrs(l)} h</span></summary><div class="lb">${logBody(l)}<div class="kitrow"><button class="ghost" data-a="edit" data-id="${esc(l.id)}">Edit</button><button class="ghost" data-a="copy" data-id="${esc(l.id)}">Copy</button><button class="ghost" data-a="del" data-id="${esc(l.id)}">Delete</button></div></div></details>`}
+    h+=`<details class="log"><summary><span class="ld"><b>${dt(l.date).getDate()}</b><small>${esc(fmt(l.date,{weekday:'short'}))}</small></span><span class="ls"><b>${esc([...new Set(l.jobs.map(x=>x.site).filter(Boolean))].join(' + ')||'No site')}</b><small>${esc([l.jobs.length>1?l.jobs.length+' jobs':l.jobs[0].project,[...new Set(l.jobs.flatMap(x=>x.acts))].slice(0,3).join(', ')].filter(Boolean).join(' · ')||'No details')}</small></span><span class="lhrs">${hrs(l)} h</span></summary><div class="lb">${logBody(l)}<div class="kitrow"><button class="ghost" data-a="edit" data-id="${esc(l.id)}">Edit</button><button class="ghost" data-a="mvDay" data-id="${esc(l.id)}">Change date</button><button class="ghost" data-a="copy" data-id="${esc(l.id)}">Copy</button><button class="ghost" data-a="del" data-id="${esc(l.id)}">Delete</button></div></div></details>`}
   el.innerHTML=h;
 }
 
@@ -483,6 +483,15 @@ function save(){
   
   specDirty=false;const nc=cylTodos(d);LS.del('pg_draft');persist(nc?'Day saved. Cylinder follow-ups added.':'Day saved');
 }
+let mvVal='';
+function moveDay(id){const lg=state.logs.find(l=>l.id===id);if(!lg)return;const old=lg.date;mvVal=old;
+ const fin=v=>{const wasOpen=draft.date===old;const tgt=state.logs.find(l=>l.date===v&&l!==lg);
+  const go=merge=>{let res;if(merge){tgt.jobs=tgt.jobs.concat(clone(lg.jobs));tgt.updated=Date.now();state.logs=state.logs.filter(l=>l!==lg);res=tgt}else{lg.date=v;lg.id=v;lg.updated=Date.now();res=lg}
+   state.logs.sort((a,b)=>a.date<b.date?1:-1);if(wasOpen){draft=clone(res);aj=0;saveDraft()}
+   persist(merge?`Jobs added to ${fmt(v,{weekday:'short',month:'short',day:'numeric'})}`:`Day moved to ${fmt(v,{weekday:'short',month:'short',day:'numeric'})}`)};
+  if(tgt)setTimeout(()=>ask(fmt(v,{weekday:'long',month:'long',day:'numeric'})+' already has a saved day',`Add the ${lg.jobs.length} ${lg.jobs.length===1?'job':'jobs'} from ${fmt(old,{month:'short',day:'numeric'})} to it? Its own jobs stay as they are.`,'Add jobs',()=>go(true)),60);else go(false)};
+ ask('Change date',`Move ${fmt(old,{weekday:'long',month:'long',day:'numeric'})} and all its jobs to:`,'Move day',()=>{const v=mvVal;if(!v||v===old)return;fin(v)});
+ const m=$('#modal');m.querySelector('[data-a=mok]').classList.remove('dng');const inp=document.createElement('input');inp.type='date';inp.id='mvdate';inp.value=old;inp.style.cssText='width:100%;margin:12px 0 4px';inp.addEventListener('input',()=>{mvVal=inp.value});inp.addEventListener('change',()=>{mvVal=inp.value});m.querySelector('p').after(inp)}
 function openDate(v){const ex=state.logs.find(l=>l.date===v);const keepLoad=draft.load;draft=ex?clone(ex):blank(v);aj=0;if(!ex&&keepLoad.length)draft.load=keepLoad.map(x=>({n:x.n,c:x.c,out:x.out,back:false}));saveDraft();render()}
 
 const app=$('#app');
@@ -540,6 +549,7 @@ const onClick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.da
   if(a==='copy'||a==='copyAll'){const t=a==='copy'?text(state.logs.find(l=>l.id===id)):state.logs.map(text).join('\n\n');navigator.clipboard.writeText(t).then(()=>toast('Copied')).catch(()=>toast('Copy was blocked here'));return}
   if(a==='del'){ask('Delete '+fmt(id,{weekday:'long',month:'long',day:'numeric'})+'?','The whole day and all its jobs will be deleted from your logs.','Delete day',()=>{state.logs=state.logs.filter(l=>l.id!==id);persist('Day deleted')});return}
   if(a==='mok'){const f=pend;closeAsk();if(f)f();return}
+  if(a==='mvDay'){const lg=state.logs.find(x=>x.id===id);if(lg&&draft.date===lg.date&&dirty()){toast('Save your changes first, then change the date');return}moveDay(id);return}
   if(a==='editJob'){const lg=state.logs.find(x=>x.id===id);if(!lg)return;const go=()=>{draft=clone(lg);aj=Math.min(+b.dataset.i||0,draft.jobs.length-1);saveDraft();tab='today';LS.set('pg_tab',tab);render()};if(dirty()&&draft.date!==lg.date){ask('Replace unsaved changes?','You have unsaved changes on '+fmt(draft.date)+'. Opening this job drops them.','Open job',go)}else go();return}
   if(a==='proj'){projSel=b.dataset.v||'';render(true);return}
   if(a==='copySeason'){navigator.clipboard.writeText(seasonText()).then(()=>toast('Season summary copied')).catch(()=>toast('Copy was blocked here'));return}
@@ -600,7 +610,7 @@ app.addEventListener('mousedown',e=>{if(e.target.closest('.sugs'))e.preventDefau
 
 render();
 const sv=LS.get('pg_saved'),fl=LS.get('pg_flash');LS.del('pg_flash');if(sv){LS.del('pg_saved');showSaved(sv)}else if(fl)toast(fl)
-}</script><script>window.__FL_BUILD="1796666171";(()=>{const open=()=>new Promise((res,rej)=>{const r=indexedDB.open('fieldlog',1);r.onupgradeneeded=()=>{r.result.createObjectStore('kv');r.result.createObjectStore('media')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+}</script><script>window.__FL_BUILD="1796688725";(()=>{const open=()=>new Promise((res,rej)=>{const r=indexedDB.open('fieldlog',1);r.onupgradeneeded=()=>{r.result.createObjectStore('kv');r.result.createObjectStore('media')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
 let dbp=null;const db=()=>dbp||(dbp=open());
 const tx=(st,mode,fn)=>db().then(d=>new Promise((res,rej)=>{const t=d.transaction(st,mode),r=fn(t.objectStore(st));t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)}));
 const get=(st,k)=>tx(st,'readonly',s=>s.get(k)),put=(st,k,v)=>tx(st,'readwrite',s=>s.put(v,k));
