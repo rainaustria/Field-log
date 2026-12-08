@@ -601,7 +601,7 @@ const onClick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.da
   if(a==='del'){ask('Delete '+fmt(id,{weekday:'long',month:'long',day:'numeric'})+'?','The whole day and all its jobs will be deleted from your logs.','Delete day',()=>{state.logs=state.logs.filter(l=>l.id!==id);persist('Day deleted')});return}
   if(a==='mok'){const f=pend;closeAsk();if(f)f();return}
   if(a==='qcam'){qcOpen();return}
-  if(a==='mvMedia'){const src=J(),k=i,items=k<0?src.media.slice():[src.media[k]];if(!items[0])return;pickJob(k<0?`Move all ${items.length} to…`:`Move this ${items[0].t==='video'?'video':'photo'} to…`,aj,to=>{const dst=draft.jobs[to];items.forEach(m=>{src.media.splice(src.media.indexOf(m),1);dst.media.push(m)});saveDraft();render(true);toast(`Moved ${items.length>1?items.length+' items':'it'} to job ${to+1}. Tap Save to keep it.`)});return}
+  if(a==='mvMedia'){const src=J(),k=i,items=k<0?src.media.slice():[src.media[k]];if(!items[0])return;pickJob(k<0?`Move all ${items.length} to…`:`Move this ${items[0].t==='video'?'video':'photo'} to…`,aj,to=>{const dst=draft.jobs[to];src.media.forEach((m,n)=>{if(!m.at)m.at=Date.now()-1e7+n});dst.media.forEach((m,n)=>{if(!m.at)m.at=Date.now()-1e7+n});items.forEach(m=>{src.media.splice(src.media.indexOf(m),1);const p=dst.media.findIndex(x=>(x.at||0)>(m.at||0));if(p<0)dst.media.push(m);else dst.media.splice(p,0,m)});saveDraft();render(true);toast(`Moved ${items.length>1?items.length+' items':'it'} to job ${to+1}. Tap Save to keep it.`)});return}
   if(a==='lsub'){lsub=b.dataset.v;LS.set('pg_lsub',lsub);render();return}
   if(a==='pfil'){pfil=b.dataset.v;render(true);return}
   if(a==='mvDay'){const lg=state.logs.find(x=>x.id===id);if(lg&&draft.date===lg.date&&dirty()){toast('Save your changes first, then change the date');return}moveDay(id);return}
@@ -669,7 +669,7 @@ app.addEventListener('mousedown',e=>{if(e.target.closest('.sugs'))e.preventDefau
 
 render();
 const sv=LS.get('pg_saved'),fl=LS.get('pg_flash');LS.del('pg_flash');if(sv){LS.del('pg_saved');showSaved(sv)}else if(fl)toast(fl)
-}</script><script>window.__FL_BUILD="1796703739";(()=>{const open=()=>new Promise((res,rej)=>{const r=indexedDB.open('fieldlog',1);r.onupgradeneeded=()=>{r.result.createObjectStore('kv');r.result.createObjectStore('media')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+}</script><script>window.__FL_BUILD="1796703883";(()=>{const open=()=>new Promise((res,rej)=>{const r=indexedDB.open('fieldlog',1);r.onupgradeneeded=()=>{r.result.createObjectStore('kv');r.result.createObjectStore('media')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
 let dbp=null;const db=()=>dbp||(dbp=open());
 const tx=(st,mode,fn)=>db().then(d=>new Promise((res,rej)=>{const t=d.transaction(st,mode),r=fn(t.objectStore(st));t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)}));
 const get=(st,k)=>tx(st,'readonly',s=>s.get(k)),put=(st,k,v)=>tx(st,'readwrite',s=>s.put(v,k));
