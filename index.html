@@ -267,7 +267,7 @@ function qcRec(){const sh=document.querySelector('#qcam .qshut'),tt=document.que
  QC.rec.onstop=()=>{clearInterval(QC.tick);const type=(QC.rec&&QC.rec.mimeType)||mt||'video/mp4';QC.rec=null;if(sh)sh.classList.remove('on');if(tt)tt.textContent='';const b=new Blob(QC.chunks,{type:type.split(';')[0]});if(b.size)qcAdd(new File([b],'video-'+Date.now()+(type.includes('mp4')?'.mp4':'.webm'),{type:type.split(';')[0]}))};
  QC.rec.start(1000);QC.t0=Date.now();if(sh)sh.classList.add('on');
  QC.tick=setInterval(()=>{const s=Math.floor((Date.now()-QC.t0)/1000);if(tt)tt.textContent='● '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0');if(s>=60&&QC.rec)QC.rec.stop()},250)}
-function qcClose(){if(QC.rec){try{QC.rec.stop()}catch(e){}}const d=$('#qcam');if(d){const v=d.querySelector('video');if(v)v.srcObject=null;d.remove()}clearTimeout(QC.kill);QC.kill=setTimeout(qcStop,120000)}
+function qcClose(){if(QC.rec){try{QC.rec.stop()}catch(e){}}const d=$('#qcam');if(d){const v=d.querySelector('video');if(v)v.srcObject=null;d.remove()}qcStop()}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!QC.rec){qcStop()}else if(!document.hidden&&$('#qcam')&&!qcLive())qcStart()});
 async function upload(files){if(!assets||busy||!files.length)return;busy=true;const o=J(),st=()=>$('#upst');let ok=0,skip=0;
   for(let k=0;k<files.length;k++){const f=files[k],vid=/^video\//.test(f.type);const s=st();if(s)s.textContent=`Uploading ${k+1} of ${files.length}…`;
@@ -656,7 +656,7 @@ app.addEventListener('mousedown',e=>{if(e.target.closest('.sugs'))e.preventDefau
 
 render();
 const sv=LS.get('pg_saved'),fl=LS.get('pg_flash');LS.del('pg_flash');if(sv){LS.del('pg_saved');showSaved(sv)}else if(fl)toast(fl)
-}</script><script>window.__FL_BUILD="1796702554";(()=>{const open=()=>new Promise((res,rej)=>{const r=indexedDB.open('fieldlog',1);r.onupgradeneeded=()=>{r.result.createObjectStore('kv');r.result.createObjectStore('media')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+}</script><script>window.__FL_BUILD="1796702877";(()=>{const open=()=>new Promise((res,rej)=>{const r=indexedDB.open('fieldlog',1);r.onupgradeneeded=()=>{r.result.createObjectStore('kv');r.result.createObjectStore('media')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
 let dbp=null;const db=()=>dbp||(dbp=open());
 const tx=(st,mode,fn)=>db().then(d=>new Promise((res,rej)=>{const t=d.transaction(st,mode),r=fn(t.objectStore(st));t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)}));
 const get=(st,k)=>tx(st,'readonly',s=>s.get(k)),put=(st,k,v)=>tx(st,'readwrite',s=>s.put(v,k));
