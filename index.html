@@ -247,10 +247,13 @@ async function qcStart(){const v=document.querySelector('#qcam video');if(!v)ret
  v.srcObject=QC.stream;v.muted=true;try{await v.play()}catch(e){}}
 function qcOpen(){if(!assets){toast('Photo upload isn’t ready yet');return}if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){toast('Quick camera isn’t available here. Use Camera or library.');return}
  QC.n=0;const d=document.createElement('div');d.id='qcam';d.innerHTML=`<video playsinline muted autoplay></video><div class="qflash"></div><div class="qtop"><button class="qx" aria-label="Close camera">×</button><span class="qn">Job ${aj+1}</span><span class="qt"></span></div><div class="qbot"><div class="qmode"><button data-m="photo" class="${QC.mode==='photo'?'on':''}">Photo</button><button data-m="video" class="${QC.mode==='video'?'on':''}">Video</button></div><div class="qrow"><span></span><button class="qshut ${QC.mode}" aria-label="Shutter"></button><button class="qflip" aria-label="Flip camera">⟲</button></div></div>`;
- document.body.appendChild(d);
+ document.body.appendChild(d);clearTimeout(QC.kill);
  d.querySelector('.qx').onclick=qcClose;d.querySelector('.qflip').onclick=()=>{if(QC.rec)return;QC.face=QC.face==='environment'?'user':'environment';qcStart()};
- d.querySelectorAll('.qmode button').forEach(b=>b.onclick=()=>{if(QC.rec||QC.mode===b.dataset.m)return;QC.mode=b.dataset.m;d.querySelectorAll('.qmode button').forEach(x=>x.classList.toggle('on',x===b));d.querySelector('.qshut').className='qshut '+QC.mode;qcStart()});
- d.querySelector('.qshut').onclick=()=>QC.mode==='photo'?qcSnap():qcRec();qcOrient();qcStart()}
+ d.querySelectorAll('.qmode button').forEach(b=>b.onclick=()=>{if(QC.rec||QC.mode===b.dataset.m)return;QC.mode=b.dataset.m;d.querySelectorAll('.qmode button').forEach(x=>x.classList.toggle('on',x===b));d.querySelector('.qshut').className='qshut '+QC.mode;if(qcLive()){if(QC.mode==='video')qcMic()}else qcStart()});
+ d.querySelector('.qshut').onclick=()=>QC.mode==='photo'?qcSnap():qcRec();qcOrient();if(qcLive()){const v=d.querySelector('video');v.srcObject=QC.stream;v.muted=true;v.play().catch(()=>{});if(QC.mode==='video')qcMic()}else qcStart()}
+function qcLive(){return QC.stream&&QC.stream.getVideoTracks().some(t=>t.readyState==='live')}
+function qcMic(){if(!QC.stream||QC.stream.getAudioTracks().some(t=>t.readyState==='live'))return;navigator.mediaDevices.getUserMedia({audio:true}).then(a=>a.getAudioTracks().forEach(t=>QC.stream.addTrack(t))).catch(()=>{})}
+function qcStop(){clearTimeout(QC.kill);if(QC.stream)QC.stream.getTracks().forEach(t=>t.stop());QC.stream=null}
 function qcOrient(){const d=$('#qcam');if(!d)return;const land=innerWidth>innerHeight;let ang=screen.orientation&&typeof screen.orientation.angle==='number'?screen.orientation.angle:(typeof window.orientation==='number'?window.orientation:90);ang=((ang%360)+360)%360;d.classList.toggle('land',land);d.classList.toggle('land-l',land&&ang===270);d.classList.toggle('land-r',land&&ang!==270)}
 addEventListener('resize',()=>setTimeout(qcOrient,50));addEventListener('orientationchange',()=>setTimeout(qcOrient,300));
 function qcSnap(){const v=document.querySelector('#qcam video');if(!v||!v.videoWidth)return;const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);
@@ -264,8 +267,8 @@ function qcRec(){const sh=document.querySelector('#qcam .qshut'),tt=document.que
  QC.rec.onstop=()=>{clearInterval(QC.tick);const type=(QC.rec&&QC.rec.mimeType)||mt||'video/mp4';QC.rec=null;if(sh)sh.classList.remove('on');if(tt)tt.textContent='';const b=new Blob(QC.chunks,{type:type.split(';')[0]});if(b.size)qcAdd(new File([b],'video-'+Date.now()+(type.includes('mp4')?'.mp4':'.webm'),{type:type.split(';')[0]}))};
  QC.rec.start(1000);QC.t0=Date.now();if(sh)sh.classList.add('on');
  QC.tick=setInterval(()=>{const s=Math.floor((Date.now()-QC.t0)/1000);if(tt)tt.textContent='● '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0');if(s>=60&&QC.rec)QC.rec.stop()},250)}
-function qcClose(){if(QC.rec){try{QC.rec.stop()}catch(e){}}if(QC.stream)QC.stream.getTracks().forEach(t=>t.stop());QC.stream=null;const d=$('#qcam');if(d)d.remove()}
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&$('#qcam')&&!QC.rec){if(QC.stream)QC.stream.getTracks().forEach(t=>t.stop());QC.stream=null}else if(!document.hidden&&$('#qcam')&&!QC.stream)qcStart()});
+function qcClose(){if(QC.rec){try{QC.rec.stop()}catch(e){}}const d=$('#qcam');if(d){const v=d.querySelector('video');if(v)v.srcObject=null;d.remove()}clearTimeout(QC.kill);QC.kill=setTimeout(qcStop,120000)}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&!QC.rec){qcStop()}else if(!document.hidden&&$('#qcam')&&!qcLive())qcStart()});
 async function upload(files){if(!assets||busy||!files.length)return;busy=true;const o=J(),st=()=>$('#upst');let ok=0,skip=0;
   for(let k=0;k<files.length;k++){const f=files[k],vid=/^video\//.test(f.type);const s=st();if(s)s.textContent=`Uploading ${k+1} of ${files.length}…`;
     try{const blob=vid?f:await shrink(f);if(blob.size>20*1024*1024){skip++;continue}const r=await assets.upload(blob);o.media.push({id:r.id,url:r.url,t:vid?'video':'image',cap:'',at:Date.now()});ok++;saveDraft()}catch(e){skip++}}
@@ -653,7 +656,7 @@ app.addEventListener('mousedown',e=>{if(e.target.closest('.sugs'))e.preventDefau
 
 render();
 const sv=LS.get('pg_saved'),fl=LS.get('pg_flash');LS.del('pg_flash');if(sv){LS.del('pg_saved');showSaved(sv)}else if(fl)toast(fl)
-}</script><script>window.__FL_BUILD="1796702389";(()=>{const open=()=>new Promise((res,rej)=>{const r=indexedDB.open('fieldlog',1);r.onupgradeneeded=()=>{r.result.createObjectStore('kv');r.result.createObjectStore('media')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+}</script><script>window.__FL_BUILD="1796702554";(()=>{const open=()=>new Promise((res,rej)=>{const r=indexedDB.open('fieldlog',1);r.onupgradeneeded=()=>{r.result.createObjectStore('kv');r.result.createObjectStore('media')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
 let dbp=null;const db=()=>dbp||(dbp=open());
 const tx=(st,mode,fn)=>db().then(d=>new Promise((res,rej)=>{const t=d.transaction(st,mode),r=fn(t.objectStore(st));t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)}));
 const get=(st,k)=>tx(st,'readonly',s=>s.get(k)),put=(st,k,v)=>tx(st,'readwrite',s=>s.put(v,k));
