@@ -139,7 +139,7 @@ let art=null,ready=true,assets=window.__FL.assets,busy=false;
 const clone=o=>JSON.parse(JSON.stringify(o));
 const JF=['project','client','site','supervisor','crew','acts','counts','holes'];
 const REN={"Concrete testing": "Plastic Concrete Onsite Testing", "Compaction testing": "Field Density Onsite Testing", "Pile monitoring": "Pile Monitoring", "Proof roll": "Proof Roll", "Mortar / grout testing": "Mortar / Grout Onsite Testing", "Coring": "Coring Onsite Time", "Footing / rebar inspection": "Footing / Rebar Inspection", "Stand-by / sample pickup": "Stand-by / Sample pickup Time", "Lab work": "Laboratory", "Site inspection": "Site Inspection / Meeting", "Safety / training": "Safety", "Pre-roll": "Proof Roll", "Office": "Project Management"};
-const fixM=l=>{if(l&&l.jobs)l.jobs.forEach(j=>{j.media=j.media||[];j.tests=j.tests||[];j.labs=j.labs||[];j.acts=[...new Set((j.acts||[]).map(a=>REN[a]||a))]});if(l){l.checks=l.checks||{haz:{},truck:{}};l.checks.haz=l.checks.haz||{};l.checks.truck=l.checks.truck||{};l.exp=l.exp||[];l.gauge=l.gauge||{};if(l.brkPaid===undefined)l.brkPaid=!(+l.brk>0)}return l};
+const fixM=l=>{if(l&&l.jobs)l.jobs.forEach(j=>{j.media=j.media||[];j.tests=j.tests||[];j.labs=j.labs||[];j.acts=[...new Set((j.acts||[]).map(a=>REN[a]||a))]});if(l){l.checks=l.checks||{haz:{},truck:{}};l.checks.haz=l.checks.haz||{};l.checks.truck=l.checks.truck||{};l.exp=l.exp||[];l.gauge=l.gauge||{};if(l.brkPaid===undefined)l.brkPaid=true}return l};
 const mig=l=>{if(!l||l.jobs)return l;const j={start:'',end:'',notes:''};for(const k of JF)j[k]=l[k];j.acts=j.acts||[];j.counts=j.counts||{};j.holes=j.holes||[];for(const k of JF)delete l[k];l.jobs=[j];return l};
 state.logs.forEach(l=>fixM(mig(l)));
 const blankJob=p=>({media:[],tests:[],project:'',client:'',site:'',supervisor:p&&p.supervisor||state.supers[0]||'',crew:'',start:'',end:'',acts:[],counts:{},holes:[],notes:''});
@@ -566,6 +566,7 @@ function moveDay(id){const lg=state.logs.find(l=>l.id===id);if(!lg)return;const 
 function openDate(v){const got=loadDay(v),ex=got;const keepLoad=draft.load;draft=got||blank(v);aj=0;if(!ex&&keepLoad.length)draft.load=keepLoad.map(x=>({n:x.n,c:x.c,out:x.out,back:false}));saveDraft();render()}
 
 let dayWarn=false,hidAt=0;
+if(!LS.get('pg_brkpaid1')){state.logs.forEach(l=>l.brkPaid=true);Object.values(DR).forEach(l=>l.brkPaid=true);if(draft)draft.brkPaid=true;LS.set('pg_drafts',DR);LS.set('pg_draft',draft);LS.set('pg_brkpaid1',1);setTimeout(()=>{if(window.__FL&&window.__FL.save)window.__FL.save(state).catch(()=>{});else LS.set('pg_state',state)},800)}
 addEventListener('pagehide',()=>saveDraftNow());document.addEventListener('visibilitychange',()=>{if(document.hidden)saveDraftNow()});
 function unsavedCard(){const ks=Object.keys(DR).sort().reverse();if(!ks.length)return '';
  return `<section class="card uncard"><h2>(!) Unsaved changes <span class="cnt">${ks.length}</span></h2><p class="hint" style="margin:0 0 8px">These days have changes that aren’t saved yet. Tap one to finish and save it.</p><div class="unlist">${ks.map(k=>{const d=DR[k],sv=state.logs.some(l=>l.date===k);return `<button class="unrow" data-a="wkDay" data-d="${k}" data-go="1"><b>${esc(fmt(k,{weekday:'short',month:'short',day:'numeric',year:'numeric'}))}</b><span>${esc([...new Set(d.jobs.map(x=>x.site).filter(Boolean))].join(' + ')||(d.jobs.length+(d.jobs.length===1?' job':' jobs')))} · ${sv?'edits to a saved day':'never saved'}</span></button>`}).join('')}</div></section>`}
@@ -730,7 +731,7 @@ app.addEventListener('mousedown',e=>{if(e.target.closest('.sugs'))e.preventDefau
 
 render();
 const sv=LS.get('pg_saved'),fl=LS.get('pg_flash');LS.del('pg_flash');if(sv){LS.del('pg_saved');showSaved(sv)}else if(fl)toast(fl)
-}</script><script>window.__FL_BUILD="1796933252";(()=>{const open=()=>new Promise((res,rej)=>{const r=indexedDB.open('fieldlog',1);r.onupgradeneeded=()=>{r.result.createObjectStore('kv');r.result.createObjectStore('media')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+}</script><script>window.__FL_BUILD="1796933282";(()=>{const open=()=>new Promise((res,rej)=>{const r=indexedDB.open('fieldlog',1);r.onupgradeneeded=()=>{r.result.createObjectStore('kv');r.result.createObjectStore('media')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
 let dbp=null;const db=()=>dbp||(dbp=open());
 const tx=(st,mode,fn)=>db().then(d=>new Promise((res,rej)=>{const t=d.transaction(st,mode),r=fn(t.objectStore(st));t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)}));
 const get=(st,k)=>tx(st,'readonly',s=>s.get(k)),put=(st,k,v)=>tx(st,'readwrite',s=>s.put(v,k));
