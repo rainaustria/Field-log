@@ -181,6 +181,7 @@ const hrs=l=>{const a=mins(l.start),b=mins(l.end);if(a==null||b==null)return 0;l
 const t12=t=>{const m=/^(\d{1,2}):(\d{2})/.exec(t||'');if(!m)return '?';const h=+m[1];return (h%12||12)+':'+m[2]+(h<12?' am':' pm')};
 const jhrs=j=>hrs({start:j.start,end:j.end,brk:0,brkPaid:true});
 const jname=(j,i)=>(j.acts[0]||(j.labs||[])[0]||'Job '+(i+1))+(j.project?' · '+j.project:'');
+const dkm=l=>Math.round((l.jobs||[]).reduce((s,j)=>s+(parseFloat(j.mileage)||0),0))||km(l);
 const km=l=>{const a=parseFloat(l.kmStart),b=parseFloat(l.kmEnd);return isFinite(a)&&isFinite(b)&&b>=a?Math.round(b-a):0};
 const dt=s=>{const p=s.split('-').map(Number);return new Date(p[0],p[1]-1,p[2])};
 const fmt=(s,o)=>dt(s).toLocaleDateString('en-CA',o||{weekday:'short',month:'short',day:'numeric'});
@@ -464,7 +465,7 @@ function vToday(){
   const d=draft,ex=state.logs.some(l=>l.date===d.date),L=d.load;
   const b=J(),tj=Math.round(d.jobs.reduce((s,x)=>s+jhrs(x),0)*100)/100;
   return `${hid('todo')?'':todoCard()}<section class="card"><div class="dayrow"><input type="date" id="dpick" value="${esc(d.date)}" aria-label="Date">${weekStrip()}</div><div class="stw"><p class="st" id="dst">${stTxt()}</p>${DR[d.date]?`<button class="lnk dsc" data-a="discard">Discard changes</button>`:''}</div>${wkUn()}${state.logs.some(l=>l.date===d.date)?`<button class="ghost mvday" data-a="mvDay" data-id="${esc(d.date)}">Change this day's date</button>`:''}${prevBtn()}
-<div class="big"><div><b id="ohrs">${hrs(d)}</b><span>hours worked</span></div><div><b id="okm">${km(d)}</b><span>km driven</span></div></div>
+<div class="big"><div><b id="ohrs">${hrs(d)}</b><span>hours worked</span></div><div><b id="okm">${dkm(d)}</b><span>km driven</span></div></div>
 <div class="g3">${fld('start','Day start','time')}${fld('end','Day end','time')}<div class="f"><span>Break (min)</span><div class="brkrow"><input type="number" data-k="brk" value="${esc(d.brk)}" inputmode="numeric" aria-label="Break in minutes"><div class="bseg" role="group" aria-label="Break pay"><button class="${d.brkPaid!==false?'on':''}" data-a="brkPay" data-v="1" aria-pressed="${d.brkPaid!==false}">Paid</button><button class="${d.brkPaid===false?'on':''}" data-a="brkPay" data-v="0" aria-pressed="${d.brkPaid===false}">Unpaid</button></div></div></div></div>
 <details class="dt sec sub" data-sec="daymore" ${secOpen('daymore',false)?'open':''}><summary><h3>Truck, km and weather</h3><span class="ckc">${esc([d.truck&&'Truck '+d.truck,km(d)&&km(d)+' km',d.weather,d.temp!==''&&d.temp!=null&&d.temp+' °C'].filter(Boolean).join(' · ')||'Not filled in')}</span></summary><div class="g2">${trkSel()}${fld('weather','Weather','text','placeholder="Clear, wind, snow…"')}${odo('kmStart','Odometer start')}${odo('kmEnd','Odometer end')}${tempFld()}</div><button class="ghost wxbtn" data-a="wx">Fill weather and temp from my location</button></details></section>
 <section class="card"><h2>Jobs today <span class="jcount">${d.jobs.length} ${d.jobs.length===1?'job':'jobs'}</span></h2><div class="jobtabs">${d.jobs.map((x,i)=>`<button class="jt${i===aj?' on':''}" data-a="job" data-i="${i}" ${i===aj?'aria-current="true"':''}><span class="jn">${i+1}. ${esc(jname(x,i))}</span>${x.start||x.end?`<small>${esc(t12(x.start))}–${esc(t12(x.end))}</small>`:''}${jhrs(x)?`<small class="jh">${jhrs(x)} h</small>`:''}</button>`).join('')}</div>${d.jobs.length>1?'<p class="jobhint">Hold a job and drag it to change the order.</p>':''}<div class="jact"><button class="jt add" data-a="addJob">+ Add job</button><button class="jt add rem" data-a="delJob">− Remove job ${aj+1}</button></div>
@@ -558,7 +559,7 @@ function storFill(){if(!$('#stor'))return;if(storC&&Date.now()-storT<20000){stor
 function wkInit(){const st=$('.wkstrip');if(!st)return;const on=st.querySelector('.wkd.on');
  if(wkPos!=null&&wkFor===draft.date)st.scrollLeft=wkPos;else if(on)st.scrollLeft=on.getBoundingClientRect().left-st.getBoundingClientRect().left+st.scrollLeft-st.clientWidth/2+on.offsetWidth/2;wkFor=draft.date;wkPos=st.scrollLeft;
  st.addEventListener('scroll',()=>{wkPos=st.scrollLeft;if(st.scrollLeft<120&&!st._busy){st._busy=1;const w=st.scrollWidth;wkBack+=60;const html=weekStrip();const tmp=document.createElement('div');tmp.innerHTML=html;st.innerHTML=tmp.querySelector('.wkstrip').innerHTML;st.scrollLeft=st.scrollLeft+(st.scrollWidth-w);wkPos=st.scrollLeft;st._busy=0}},{passive:true})}
-const calc=()=>{const a=$('#ohrs'),b=$('#okm');if(a)a.textContent=hrs(draft);if(b)b.textContent=km(draft)};
+const calc=()=>{const a=$('#ohrs'),b=$('#okm');if(a)a.textContent=hrs(draft);if(b)b.textContent=dkm(draft)};
 
 function buildDoc(){
   const json=JSON.stringify(state).replace(/</g,'\\u003c');
@@ -753,7 +754,7 @@ app.addEventListener('input',e=>{const t=e.target;
   if(t.dataset.x){const p=t.dataset.x.split(':');draft.exp[+p[0]][p[1]]=t.value;saveDraft();const x=$('#exptot');if(x)x.textContent=money(draft.exp.reduce((s,y)=>s+(+y.amt||0),0));return}
   if(t.dataset.gz&&t.type!=='checkbox'){draft.gauge[t.dataset.gz]=t.value;saveDraft();return}
   if(t.dataset.k){draft[t.dataset.k]=t.value;saveDraft();calc();return}
-  if(t.dataset.j){J()[t.dataset.j]=t.value;saveDraft();if(t.dataset.j==='start'||t.dataset.j==='end'){const x=$('#tj');if(x)x.textContent='Job times add up to '+Math.round(draft.jobs.reduce((s,y)=>s+jhrs(y),0)*100)/100+' h of '+hrs(draft)+' h worked.'}return}
+  if(t.dataset.j){J()[t.dataset.j]=t.value;saveDraft();if(t.dataset.j==='mileage')calc();if(t.dataset.j==='start'||t.dataset.j==='end'){const x=$('#tj');if(x)x.textContent='Job times add up to '+Math.round(draft.jobs.reduce((s,y)=>s+jhrs(y),0)*100)/100+' h of '+hrs(draft)+' h worked.'}return}
   if(t.id==='locin'){const v=t.value.trim(),p=parseLoc(v),o=J();o.loc=v?{raw:v,lat:p?p.lat:null,lon:p?p.lon:null}:null;saveDraft();$('#locout').innerHTML=locOut(o.loc);return}
   if(t.dataset.m){J().media[+t.dataset.m].cap=t.value;saveDraft();return}
   if(t.dataset.h){const p=t.dataset.h.split(':');J().holes[+p[0]][p[1]]=t.value;saveDraft();return}
@@ -908,7 +909,7 @@ app.addEventListener('mousedown',e=>{if(e.target.closest('.sugs'))e.preventDefau
 
 render();
 const sv=LS.get('pg_saved'),fl=LS.get('pg_flash');LS.del('pg_flash');if(sv){LS.del('pg_saved');showSaved(sv)}else if(fl)toast(fl)
-}</script><script>window.__FL_BUILD="1797166818";(()=>{const open=()=>new Promise((res,rej)=>{const r=indexedDB.open('fieldlog',1);r.onupgradeneeded=()=>{r.result.createObjectStore('kv');r.result.createObjectStore('media')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+}</script><script>window.__FL_BUILD="1797166887";(()=>{const open=()=>new Promise((res,rej)=>{const r=indexedDB.open('fieldlog',1);r.onupgradeneeded=()=>{r.result.createObjectStore('kv');r.result.createObjectStore('media')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
 let dbp=null;const db=()=>dbp||(dbp=open());
 const tx=(st,mode,fn)=>db().then(d=>new Promise((res,rej)=>{const t=d.transaction(st,mode),r=fn(t.objectStore(st));t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)}));
 const get=(st,k)=>tx(st,'readonly',s=>s.get(k)),put=(st,k,v)=>tx(st,'readwrite',s=>s.put(v,k));
