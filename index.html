@@ -153,7 +153,7 @@ const REN={"Concrete testing": "Plastic Concrete Onsite Testing", "Compaction te
 const fixM=l=>{if(l&&l.jobs)l.jobs.forEach(j=>{j.media=j.media||[];j.tests=j.tests||[];j.labs=j.labs||[];j.voice=j.voice||[];j.acts=[...new Set((j.acts||[]).map(a=>REN[a]||a))]});if(l){l.checks=l.checks||{haz:{},truck:{}};l.checks.haz=l.checks.haz||{};l.checks.truck=l.checks.truck||{};l.exp=l.exp||[];l.gauge=l.gauge||{};if(l.brkPaid===undefined)l.brkPaid=true}return l};
 const mig=l=>{if(!l||l.jobs)return l;const j={start:'',end:'',notes:''};for(const k of JF)j[k]=l[k];j.acts=j.acts||[];j.counts=j.counts||{};j.holes=j.holes||[];for(const k of JF)delete l[k];l.jobs=[j];return l};
 state.logs.forEach(l=>fixM(mig(l)));
-const blankJob=p=>({media:[],tests:[],project:'',client:'',site:'',supervisor:p&&p.supervisor||state.defSup||state.supers[0]||'',crew:'',start:'',end:'',acts:[],counts:{},holes:[],notes:''});
+const blankJob=p=>({media:[],tests:[],project:'',client:'',site:'',supervisor:state.defSup||p&&p.supervisor||state.supers[0]||'',crew:'',start:'',end:'',acts:[],counts:{},holes:[],notes:''});
 const blank=d=>{const p=state.logs[0]||{};return fixM({id:d,date:d,truck:p.truck||'',start:'09:00',end:'17:00',brk:'0',brkPaid:true,kmStart:'',kmEnd:'',weather:'',temp:'',jobs:[blankJob(p.jobs&&p.jobs[0])],load:[],notes:'',safety:''})};
 function applyDisp(){const r=document.documentElement,t=LS.get('pg_theme')||'auto',z=LS.get('pg_txt')||'n';if(t==='auto')delete r.dataset.theme;else r.dataset.theme=t;r.classList.toggle('ts-l',z==='l');r.classList.toggle('ts-xl',z==='xl');const m=document.querySelector('meta[name=theme-color]');if(m)m.content=t==='light'?'#f6c61b':'#121210'}
 applyDisp();
@@ -909,7 +909,7 @@ app.addEventListener('mousedown',e=>{if(e.target.closest('.sugs'))e.preventDefau
 
 render();
 const sv=LS.get('pg_saved'),fl=LS.get('pg_flash');LS.del('pg_flash');if(sv){LS.del('pg_saved');showSaved(sv)}else if(fl)toast(fl)
-}</script><script>window.__FL_BUILD="1797166887";(()=>{const open=()=>new Promise((res,rej)=>{const r=indexedDB.open('fieldlog',1);r.onupgradeneeded=()=>{r.result.createObjectStore('kv');r.result.createObjectStore('media')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+}</script><script>window.__FL_BUILD="1797167001";(()=>{const open=()=>new Promise((res,rej)=>{const r=indexedDB.open('fieldlog',1);r.onupgradeneeded=()=>{r.result.createObjectStore('kv');r.result.createObjectStore('media')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
 let dbp=null;const db=()=>dbp||(dbp=open());
 const tx=(st,mode,fn)=>db().then(d=>new Promise((res,rej)=>{const t=d.transaction(st,mode),r=fn(t.objectStore(st));t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)}));
 const get=(st,k)=>tx(st,'readonly',s=>s.get(k)),put=(st,k,v)=>tx(st,'readwrite',s=>s.put(v,k));
